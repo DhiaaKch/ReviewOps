@@ -1,0 +1,50 @@
+rules:
+  - id: reviewops.python.dynamic-eval
+    languages:
+      - python
+    message: Untrusted or dynamic input passed to eval can execute arbitrary code.
+    severity: ERROR
+    metadata:
+      category: security
+      cwe:
+        - "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"
+      shortDescription: Dynamic code evaluation
+    pattern: eval(...)
+
+  - id: reviewops.python.dynamic-exec
+    languages:
+      - python
+    message: exec executes dynamically constructed code and can enable code injection.
+    severity: ERROR
+    metadata:
+      category: security
+      cwe:
+        - "CWE-94: Improper Control of Generation of Code"
+      shortDescription: Dynamic code execution
+    pattern: exec(...)
+
+  - id: reviewops.python.subprocess-shell-true
+    languages:
+      - python
+    message: subprocess with shell=True can allow command injection when arguments contain untrusted input.
+    severity: WARNING
+    metadata:
+      category: security
+      cwe:
+        - "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+      shortDescription: Shell command injection risk
+    pattern-either:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+      - pattern: subprocess.$FUNC(..., shell = True, ...)
+
+  - id: reviewops.python.unsafe-yaml-load
+    languages:
+      - python
+    message: yaml.load without a safe loader can construct arbitrary Python objects.
+    severity: WARNING
+    metadata:
+      category: security
+      cwe:
+        - "CWE-502: Deserialization of Untrusted Data"
+      shortDescription: Unsafe YAML deserialization
+    pattern: yaml.load($DATA)
