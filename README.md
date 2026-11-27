@@ -1,3 +1,4 @@
+<img width="877" height="877" alt="image" src="https://github.com/user-attachments/assets/303bbbf0-e8cf-4b59-921c-1a2d25731bf2" />
 # ReviewOps
 
 ReviewOps automates code review for GitHub pull requests. For every relevant
