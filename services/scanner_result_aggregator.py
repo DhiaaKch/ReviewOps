@@ -338,6 +338,15 @@ def parse_trivy(path: str | Path) -> list[ScannerFinding]:
     results = report.get("Results")
     if results is None:
         if "Results" not in report:
+            trivy_metadata = report.get("Trivy")
+            if (
+                report.get("SchemaVersion") == 2
+                and _optional_text(report.get("ArtifactName"))
+                and _optional_text(report.get("ArtifactType"))
+                and isinstance(trivy_metadata, dict)
+                and _optional_text(trivy_metadata.get("Version"))
+            ):
+                return []
             raise ScannerReportError("Trivy report has no Results field")
         return []
     if not isinstance(results, list):

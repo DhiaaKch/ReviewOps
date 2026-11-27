@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import uuid
@@ -211,29 +212,33 @@ class ScannerRunner:
             self.image,
         ]
         try:
-            process = await asyncio.create_subprocess_exec(
-                *command,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
+            process = await asyncio.to_thread(
+                subprocess.Popen,
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
             )
         except OSError as exc:
             raise ScannerExecutionError(
                 "Could not start Docker for the isolated scanner run."
             ) from exc
 
+        communicate_task = asyncio.create_task(
+            asyncio.to_thread(process.communicate)
+        )
         try:
             stdout, stderr = await asyncio.wait_for(
-                process.communicate(),
+                asyncio.shield(communicate_task),
                 timeout=self.DOCKER_TIMEOUT_SECONDS,
             )
         except TimeoutError as exc:
-            await self._stop_docker_process(process)
+            await self._stop_docker_process(process, communicate_task)
             await self._remove_timed_out_container(container_name)
             raise ScannerExecutionError(
                 "Scanner container exceeded its 30-minute time limit."
             ) from exc
         except asyncio.CancelledError:
-            await self._stop_docker_process(process)
+            await self._stop_docker_process(process, communicate_task)
             await self._remove_timed_out_container(container_name)
             raise
 
@@ -264,28 +269,36 @@ class ScannerRunner:
 
     @staticmethod
     async def _stop_docker_process(
-        process: asyncio.subprocess.Process,
+        process: subprocess.Popen[bytes],
+        communicate_task: asyncio.Task[tuple[bytes | None, bytes | None]],
     ) -> None:
-        if process.returncode is not None:
-            return
+        if process.poll() is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
         try:
-            process.kill()
-        except ProcessLookupError:
-            return
-        try:
-            await asyncio.wait_for(process.wait(), timeout=30)
+            await asyncio.wait_for(
+                asyncio.shield(communicate_task),
+                timeout=30,
+            )
         except TimeoutError:
             logger.error("Timed out waiting for the Docker client to stop")
+        except asyncio.CancelledError:
+            pass
 
     async def _remove_timed_out_container(self, container_name: str) -> None:
         try:
-            cleanup = await asyncio.create_subprocess_exec(
-                self.docker_executable,
-                "rm",
-                "--force",
-                container_name,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.PIPE,
+            cleanup = await asyncio.to_thread(
+                subprocess.Popen,
+                [
+                    self.docker_executable,
+                    "rm",
+                    "--force",
+                    container_name,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
             )
         except OSError:
             logger.exception(
@@ -293,14 +306,16 @@ class ScannerRunner:
                 container_name,
             )
             return
+        communicate_task = asyncio.create_task(
+            asyncio.to_thread(cleanup.communicate)
+        )
         try:
             _, stderr = await asyncio.wait_for(
-                cleanup.communicate(),
+                asyncio.shield(communicate_task),
                 timeout=30,
             )
         except TimeoutError:
-            cleanup.kill()
-            await cleanup.wait()
+            await self._stop_docker_process(cleanup, communicate_task)
             logger.error(
                 "Timed out cleaning up scanner container %s",
                 container_name,

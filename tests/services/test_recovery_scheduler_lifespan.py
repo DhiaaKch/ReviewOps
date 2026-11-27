@@ -1,5 +1,7 @@
 import asyncio
 import importlib
+import logging
+from unittest.mock import AsyncMock, Mock
 
 
 def test_fastapi_lifespan_cancels_recovery_scheduler(
@@ -51,5 +53,32 @@ def test_fastapi_lifespan_cancels_recovery_scheduler(
             await asyncio.wait_for(started.wait(), timeout=1)
 
         assert cancelled.is_set()
+
+    asyncio.run(run_test())
+
+
+def test_ngrok_startup_awaits_listener_before_logging(monkeypatch, caplog) -> None:
+    async def run_test() -> None:
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        monkeypatch.setenv("LLM_API_KEY", "test-key")
+        monkeypatch.setenv("NGROK_AUTHTOKEN", "test-ngrok-token")
+        monkeypatch.setenv("NGROK_PORT", "8000")
+        monkeypatch.delenv("NGROK_DOMAIN", raising=False)
+        main_module = importlib.import_module("main")
+
+        listener = Mock()
+        listener.url.return_value = "https://example.ngrok-free.app"
+        forward = AsyncMock(return_value=listener)
+        monkeypatch.setattr(main_module.ngrok, "forward", forward)
+
+        with caplog.at_level(logging.INFO, logger="main"):
+            await main_module.connect_ngrok()
+
+        forward.assert_awaited_once_with(
+            "localhost:8000",
+            authtoken_from_env=True,
+        )
+        listener.url.assert_called_once_with()
+        assert "https://example.ngrok-free.app" in caplog.text
 
     asyncio.run(run_test())

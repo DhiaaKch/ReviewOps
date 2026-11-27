@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import json
 import logging
 import os
@@ -47,7 +48,7 @@ from security.webhook_security import verify_github_signature
 import ngrok
 
 
-def connect_ngrok() -> None:
+async def connect_ngrok() -> None:
     logger = logging.getLogger(__name__)
     if not os.getenv("NGROK_AUTHTOKEN"):
         logger.warning(
@@ -69,6 +70,8 @@ def connect_ngrok() -> None:
                 f"localhost:{port}",
                 authtoken_from_env=True,
             )
+        if inspect.isawaitable(forwarder):
+            forwarder = await forwarder
         logger.info("ngrok tunnel available at %s", forwarder.url())
     except Exception:
         logger.exception(
@@ -109,7 +112,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     if os.getenv("ENABLE_NGROK") == "true":
-        connect_ngrok()
+        await connect_ngrok()
     scheduler_task = asyncio.create_task(recovery_scheduler.run_forever())
     try:
         yield

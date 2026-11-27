@@ -236,6 +236,23 @@ def test_empty_trivy_results_are_clean(tmp_path: Path) -> None:
     assert parse_trivy(report_path) == []
 
 
+def test_trivy_report_without_results_is_clean_when_metadata_is_valid(
+    tmp_path: Path,
+) -> None:
+    report_path = _write_report(
+        tmp_path,
+        "trivy.json",
+        {
+            "SchemaVersion": 2,
+            "Trivy": {"Version": "0.76.0"},
+            "ArtifactName": "source",
+            "ArtifactType": "filesystem",
+        },
+    )
+
+    assert parse_trivy(report_path) == []
+
+
 def test_trivy_report_without_results_is_invalid(tmp_path: Path) -> None:
     report_path = _write_report(tmp_path, "trivy.json", {})
 

@@ -1,6 +1,7 @@
 import asyncio
 import io
 import json
+import subprocess
 import tarfile
 from unittest.mock import AsyncMock, Mock, patch
 from pathlib import Path
@@ -112,15 +113,23 @@ def test_cancelling_scan_stops_docker_and_removes_container(
         runner = ScannerRunner(github_client=Mock())
         process = Mock()
         process.returncode = None
-        process.communicate = AsyncMock(
-            side_effect=asyncio.CancelledError()
-        )
+        process.poll.return_value = None
+        process.communicate.side_effect = asyncio.CancelledError()
         process.kill = Mock()
-        process.wait = AsyncMock(return_value=0)
+
+        async def fake_to_thread(func, *args, **kwargs):
+            if func is subprocess.Popen:
+                return process
+            return func(*args, **kwargs)
+
         with (
             patch(
-                "asyncio.create_subprocess_exec",
-                new=AsyncMock(return_value=process),
+                "services.scanner_runner.subprocess.Popen",
+                return_value=process,
+            ),
+            patch(
+                "services.scanner_runner.asyncio.to_thread",
+                new=fake_to_thread,
             ),
             patch.object(
                 runner,
@@ -132,7 +141,10 @@ def test_cancelling_scan_stops_docker_and_removes_container(
                 await runner._run_container(tmp_path, tmp_path)
 
         process.kill.assert_called_once()
-        process.wait.assert_awaited_once()
         remove_container.assert_awaited_once()
 
-    asyncio.run(run_test())
+    loop = asyncio.SelectorEventLoop()
+    try:
+        loop.run_until_complete(run_test())
+    finally:
+        loop.close()

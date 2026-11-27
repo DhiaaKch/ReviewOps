@@ -1,9 +1,11 @@
 FROM aquasec/trivy:0.76.0 AS trivy
 
 RUN trivy --quiet --timeout 15m --cache-dir /trivy-cache \
+       --db-repository public.ecr.aws/aquasecurity/trivy-db:2 \
        --db-repository ghcr.io/aquasecurity/trivy-db:2 \
        image --download-db-only \
     && trivy --quiet --timeout 15m --cache-dir /trivy-cache \
+       --java-db-repository public.ecr.aws/aquasecurity/trivy-java-db:1 \
        --java-db-repository ghcr.io/aquasecurity/trivy-java-db:1 \
        image --download-java-db-only
 
@@ -28,7 +30,7 @@ RUN apt-get update \
        unzip \
     && rm -rf /var/lib/apt/lists/*
 
-RUN python -m pip install --no-cache-dir "semgrep==1.136.0"
+RUN python -m pip install --no-cache-dir "setuptools<81" "semgrep==1.136.0"
 
 RUN mkdir -p /opt/codeql \
     && curl --fail --location --silent --show-error \
@@ -41,6 +43,9 @@ RUN mkdir -p /opt/codeql \
     && sha256sum --check codeql.zip.checksum.txt \
     && unzip -q codeql-linux64.zip -d /opt \
     && rm codeql-linux64.zip codeql.zip.checksum.txt \
+    && /opt/codeql/codeql pack download \
+       --dir=/opt/codeql/qlpacks \
+       codeql/python-queries@1.9.0 \
     && /opt/codeql/codeql version
 
 COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy

@@ -161,11 +161,12 @@ def _run_codeql_analysis() -> dict[str, Any]:
             "analyze",
             str(REPORT_ROOT / "codeql-db"),
             "codeql/python-queries:codeql-suites/python-security-extended.qls",
+            "--search-path=/opt/codeql/qlpacks",
             "--format=sarif-latest",
             "--output",
             str(REPORT_ROOT / "codeql.sarif"),
             "--threads=2",
-            "--ram=1024",
+            "--ram=2048",
         ],
         accepted_exit_codes={0},
     )
