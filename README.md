@@ -349,3 +349,5 @@ or executed with untrusted input.
   treating them as vulnerabilities.
 - Semantic deduplication through Qdrant is standalone and experimental. It is
   not used by the main workflow.
+  ## V1's report :
+  https://www.linkedin.com/posts/dhiaa-kaouach-077abb201_reviewopsv1-activity-7524970092577599488-56_8?utm_source=share&utm_medium=member_desktop&rcm=ACoAADOZTZsBsVGj-xv1ocM_d9lgupUkFf2iUOA
