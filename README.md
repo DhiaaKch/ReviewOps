@@ -13,6 +13,18 @@ ReviewOps requests a structured review from the configured language model.
 > ReviewOps is a review assistance tool. Findings must be verified by a
 > developer and do not replace human code review.
 
+## See screenshots
+
+![ReviewOps screenshot 1](./pics/Capture%20d%27%C3%A9cran%202026-12-05%20054016.png)
+
+![ReviewOps screenshot 2](./pics/Capture%20d%27%C3%A9cran%202026-12-05%20054027.png)
+
+![ReviewOps screenshot 3](./pics/Capture%20d%27%C3%A9cran%202026-12-05%20054047.png)
+
+![ReviewOps screenshot 4](./pics/Capture%20d%27%C3%A9cran%202026-12-05%20054300.png)
+
+![ReviewOps screenshot 5](./pics/e07a1836-06bc-4740-945d-4407cc1b6c18.png)
+
 ## Features
 
 - Receives and validates GitHub webhooks with HMAC-SHA256 signatures.
