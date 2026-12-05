@@ -13,7 +13,7 @@ ReviewOps requests a structured review from the configured language model.
 > ReviewOps is a review assistance tool. Findings must be verified by a
 > developer and do not replace human code review.
 
-## See screenshots
+## Screenshots
 
 ![ReviewOps screenshot 1](./pics/Capture%20d%27%C3%A9cran%202026-12-05%20054016.png)
 
